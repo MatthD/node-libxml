@@ -1,177 +1,172 @@
 # Node-LibXML
 
-### Update July 2025: Works on node v22/v24 👌🏻 
+A fast, zero-dependency Node.js native N-API wrapper around [libxml2] for well-formedness checks, DTD/XSD validation, DOCTYPE inspection, and XPath evaluation.
 
-#### For new node.js versions (10,12,14,16,18,20) we are using n-api so please install `npm install node-libxml@5.0.0` at minimum, its compatible with arm proc too for version >= 16 (you wil notice a free memory message when using free memory function after node >16) 🙂
+## Version Compatibility
 
+| Package Version | Node.js Versions | Supported Platforms | Notes |
+| --- | --- | --- | --- |
+| **`6.x`** (latest) | **Node v26** (and N-API) | **Linux & macOS (64-bit: `x64`, `arm64`)** | **Not compatible with Windows.** |
+| **`5.x`** (`npm i node-libxml@5`) | Node 10 – 24 | Linux, macOS & Windows (64-bit, ARM >= Node 16) | Last major version with Windows support. |
+| **`3.2.5`** (`npm i node-libxml@3.2.5`) | Node 4, 6, 8 (legacy LTS) | Linux, macOS & Windows | Pre-N-API legacy release. |
 
-#### For old node.js versions please use version < 4.0.0 Already for old LTS node (4,6,8) `npm install node-libxml@3.2.5`;
+> [!WARNING]
+> **Version 6.0.0+** is built and tested for **Node.js v26** on **Linux and macOS** (`x64` / `arm64`) and is **not compatible with Windows**. If you need Windows support, install `node-libxml@5`.
 
-_Node-Libxml_ is a _[libxml2]_ Node.js Wrapper
+---
 
-It can perform:
+## Features
 
-- Well-formed check & error report
-- Validity against DTD/XSD(Schema) check,
-- Get doctype information (about DTD)
-- Get XPath Values
-- Load XMl from string or file path
+- Well-formedness check with detailed error reporting
+- XML validation against **DTD** and **XSD (Schema)**
+- DOCTYPE metadata extraction (`name`, `externalId`, `systemId`)
+- XPath evaluation (`boolean`, `number`, `string`, node sets, etc.)
+- Load XML from a file path or a string
 
-## Requirements:
+## Requirements
 
-Node-Libxml has no dependencies; it's fully bundled, so you can just use it as it comes :)
+- Fully bundled with `libxml2` — no external runtime dependencies required.
+- **64-bit only** (`x64` / `arm64`).
+- **v6.x**: Linux & macOS only (Windows is **not** supported).
 
-Works on: Linux, macOS & Windows (no 32bits, **just 64 bits**)
+## Why `node-libxml`?
 
-## Why use it
+Unlike [libxmljs], `node-libxml` is designed for high-throughput validation workflows:
 
-_Node-LibXML_ has been thought differently than _[libxmljs]_; whereas _libxmljs_ can be use in common uses, you can use _node-libxml_ if:
+- **DTD validation**: Validate XML documents against DTDs (unsupported in `libxmljs`).
+- **Non-throwing well-formedness checks**: Well-formedness errors are captured in `libxml.wellformedErrors` instead of throwing uncaught exceptions.
+- **Parallel-friendly**: Works cleanly in parallel worker/forked processes.
+- **Flexible input**: Load XML from a file path or directly from a string.
+- **Faster batch validation**: Load a DTD or XSD schema into memory **once** and validate multiple XML documents against it without reloading the schema each time.
 
-- You want to validate against DTD (_libxmljs_ can't)
-- You want a silent program if XML is not well-formed (_node-libxml_ returns well-formed error in object; _libxmljs_ throws)
-- You want to do XML processing in parallel forks
-- You want to load XML from file path *or* string
-- You want to validate against DTD / schema on multiple documents with just *one* DTD/schema loaded in memory (_libxmljs_ loads it on each validation request), so it's clearly by far fastest!
+---
 
-## Install
+## Installation
 
 ```bash
-  npm i node-libxml
+npm install node-libxml
 ```
 
-## Use
+> **Note (macOS):** If `SDKROOT` in your shell points to an outdated or missing macOS SDK when compiling from source, run `unset SDKROOT` before `npm install`.
+
+---
+
+## Quick Start
 
 ```javascript
-  const Libxml = require('node-libxml').Libxml; // or import {Libxml} from 'node-libxml'
-  let libxml = new Libxml();
+const { Libxml } = require("node-libxml");
+// or: import { Libxml } from "node-libxml";
 
-  let xmlIsWellformed = libxml.loadXml('path/to/xml');
-  let xmlIsWellformedStr = libxml.loadXmlFromString('<name>test</name>');
+const libxml = new Libxml();
 
-  console.log(xmlIsWellformed);
-  console.log(libxml.wellformedErrors);
+// 1. Check well-formedness (from file or string)
+const xmlIsWellformed = libxml.loadXml("path/to/xml");
+const xmlIsWellformedStr = libxml.loadXmlFromString("<name>test</name>");
 
-  console.log(libxml.getDtd());
+console.log(xmlIsWellformed);
+console.log(libxml.wellformedErrors);
 
-  libxml.loadDtds(['path/to/dtd1', 'path/to/dtd2']);
-  let xmlIsValid = libxml.validateAgainstDtds();
-  console.log(xmlIsValid);
-  console.log(libxml.validationDtdErrors);
+// 2. Inspect DOCTYPE
+console.log(libxml.getDtd());
 
-  //Get some xpaths;
-  let aRandomPathBoolean = libxml.xpathSelect('boolean(//some/path'));
-  let aRandomPathNumber = libxml.xpathSelect('number(//some/path'));
-  let countSomeElements = libxml.xpathSelect('count(//some/path'));
-  //... & all xpath could do I think
+// 3. Validate against DTD(s)
+libxml.loadDtds(["path/to/dtd1", "path/to/dtd2"]);
+const xmlIsValid = libxml.validateAgainstDtds();
+console.log(xmlIsValid);
+console.log(libxml.validationDtdErrors);
+
+// 4. Evaluate XPath expressions
+const aRandomPathBoolean = libxml.xpathSelect("boolean(//some/path)");
+const aRandomPathNumber = libxml.xpathSelect("number(//some/path)");
+const countSomeElements = libxml.xpathSelect("count(//some/path)");
 ```
 
-See our [tests](tests/libxml-test.spec.ts) for more examples.
+See [tests/libxml-test.spec.ts](tests/libxml-test.spec.ts) for more usage examples.
 
-## API
+---
 
-### Loading functions
+## API Reference
 
-##### `loadXml(string)`
+### Loading
 
-A function of _libxml2_ to load the XML file
-* TAKE a path & RETURN `true` if well-formed | `false` if not
-* SET an array `wellformedErrors` in _libxml2_ element containing well-formed errors
+#### `loadXml(path: string): boolean`
+Loads and parses an XML file from disk.
+- **Returns:** `true` if well-formed, `false` otherwise.
+- **Side effect:** Populates `libxml.wellformedErrors` (array) when errors occur.
 
-##### `loadXmlFromString(string)`
+#### `loadXmlFromString(xml: string): boolean`
+Loads and parses an XML document from a string.
+- **Returns:** `true` if well-formed, `false` otherwise.
+- **Side effect:** Populates `libxml.wellformedErrors` (array) when errors occur.
 
-A function of _libxml2_ to create the XML DOM from a string
-* TAKE a string containing XML & RETURN `true` if well-formed | `false` if not
-* SET an array `wellformedErrors` in _libxml2_ element containing well-formed errors
+#### `loadDtds(paths: string[]): void`
+Loads one or more DTD files into memory.
+- **Side effect:** Populates `libxml.dtdsLoadedErrors` (array) if any DTD fails to load.
 
-##### `loadDtds(array)`
+#### `loadSchemas(paths: string[]): void`
+Loads one or more XSD schema files into memory ([example](tests/libxml-test.spec.ts#L206)).
+- **Side effect:** Populates `libxml.schemasLoadedErrors` (array) if any schema fails to load.
 
-A function of _libxml2_ to load the DTD(s) file(s)
-* TAKE an array of path of & RETURN nothing
-* SET an array `dtdsLoadedErrors` in _libxml2_ element IF error happened on loading DTD(s)
+---
 
-##### `loadSchemas(array)`
+### Validation
 
-A function of _libxml2_ to load the XSD(s) file(s)  
-[ex](tests/libxml-test.spec.ts#L206)
-* TAKE an array of path of & RETURN nothing
-* SET an array `schemasLoadedErrors` in _libxml2_ element IF error happened on loading XSD(s)
+#### `validateAgainstDtds(maxErrorNumber?: number): string | boolean | null`
+Validates the loaded XML against the previously loaded DTD(s).
+- **Returns:**
+  - `string` — path/name of the first DTD that validated the document
+  - `false` — if no loaded DTD validated the document
+  - `null` — if no DTDs were successfully loaded
+- **Side effect:** Populates `libxml.validationDtdErrors` when validation fails.
 
+#### `validateAgainstSchemas(maxErrorNumber?: number): string | boolean | null`
+Validates the loaded XML against the previously loaded XSD schema(s).
+- **Returns:**
+  - `string` — path/name of the first schema that validated the document
+  - `false` — if no loaded schema validated the document
+  - `null` — if no schemas were successfully loaded
+- **Side effect:** Populates `libxml.validationSchemaErrors` when validation fails.
 
-### Validating functions
+---
 
-##### `validateAgainstDtd()`
+### Inspection & XPath
 
-A function of _libxml2_ to validate against the previously loaded DTD(s)
-* TAKE nothing & RETURN a string which is the name of the first DTD which has validated
-* RETURN `false` if no DTD(s) have validated the XML
-* RETURN `null` if not any DTD have been correctly loaded
-* SET an array `validationDtdErrors` in _libxml2_ element if no DTD has validate
+#### `getDtd(): { name: string; externalId: string; systemId: string } | null`
+Returns the DOCTYPE metadata (`name`, `externalId`, `systemId`) of the currently loaded XML document.
 
-##### `validateAgainstSchemas()`
+#### `xpathSelect(xpath: string): any`
+Evaluates an XPath expression on the currently loaded XML document ([example](tests/libxml-test.spec.ts#L109)).
+- **Returns:** The evaluated value (`boolean`, `number`, `string`, etc.), or `null` if there is no match.
 
-A function of _libxml2_ to validate against the previously loaded DTD(s)
-* TAKE nothing & RETURN a string which is the name of the first DTD which has validated
-* RETURN `false` if no DTD(s) have validated the XML
-* RETURN `null` if no any schema have been correctly loaded
-* SET an array `validationDtdErrors` in _libxml2_ element if no DTD has validated
+---
 
-### Get information of the XML
+### Memory Management
 
-#### `getDtd()`
+Call these methods once you are finished processing documents or before overwriting loaded resources ([example](tests/libxml-test.spec.ts#L138)).
 
-A function of _libxml2_ to evaluate the xpath on the previously loaded XML
-* TAKE nothing & RETURN an object containing name, externalId & systemId
+#### `freeXml(): void`
+Frees the loaded XML document from memory and clears `wellformedErrors`.
 
-#### `xpathSelect(string)`
+#### `freeDtds(): void`
+Frees all loaded DTDs from memory and clears `dtdsLoadedErrors` and `validationDtdErrors`.
 
-A function of _libxml2_ to evaluate the xpath on the previously loaded XML  
-[ex](tests/libxml-test.spec.ts#L109)
-* TAKE string & RETURN value depending on what you asked (number, boolean,...)
-* RETURN `null` if no match
+#### `freeSchemas(): void`
+Frees all loaded XSD schemas from memory and clears `schemasLoadedErrors` and `validationSchemaErrors`.
 
-### Memory management
+#### `clearAll(): void`
+Frees all `libxml2` memory (XML, DTDs, schemas) and runs `xmlCleanupParser()`.
 
-Use those functions when you have finished jobs of elements, or before overwrite them.  
-[ex](tests/libxml-test.spec.tss#138)
+---
 
-##### `freeXml()`
+## Contributing
 
-A function of _libxml2_ to free XML memory file
-* TAKE nothing & RETURN nothing
-* FREE memory & clear `wellformedErrors` property on _libxml2_ instance
+```bash
+npm install
+npm run compile
+npm test
+```
 
-##### `freeDtds()`
-
-A function of _libxml2_ to free all the DTD(s) in memory
-* TAKE nothing & RETURN nothing
-* FREE memory & clear `dtdsLoadedErrors` property on _libxml2_ instance
-* FREE memory & clear `validationDtdErrors` property on _libxml2_ instance
-
-##### `freeSchemas()`
-
-A function of _libxml2_ to free all the Schema in memory
-* TAKE nothing & RETURN nothing
-* FREE memory & clear 'schemasLoadedErrors' property on _libxml2_ instance
-* FREE memory & clear 'validationSchemaErrors' property on _libxml2_ instance
-
-##### `clearAll()`
-
-A function of _libxml2_ to free all the memory taken by _libxml2_
-* TAKE nothing & RETURN nothing
-* free all memory in all instance in all fork using by _libxml2_
-
-## Contribute
-
-### Install
-
-- `npm i`
-- `npm test` should pass 😎
-- `npm run publish`
-
-## Important notes
-
-Travis & appveyor cannot be used anymore with n-api because auto-publish from node-pre-gyp-github not working anymore + we have now n release for one node version
-
+All tests should pass before opening a pull request.
 
 [libxml2]: https://gitlab.gnome.org/GNOME/libxml2
 [libxmljs]: https://github.com/libxmljs/libxmljs

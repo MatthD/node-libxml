@@ -75,6 +75,7 @@ describe("Node-Libxml", function () {
         expect((_a = libxml.validationDtdErrors) === null || _a === void 0 ? void 0 : _a["tests/dtd/mydoctype.dtd"].length).toEqual(3);
         libxml.freeDtds();
         libxml.freeXml();
+        libxml.setMaxErrorNumber(100);
     });
     // not wellformed
     it("Should return Not Wellformed & invalid on a not wellformed xml", function () {
