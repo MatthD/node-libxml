@@ -48,7 +48,7 @@ jobs:
         with:
           targets: ${{ matrix.settings.target }}
 
-      - run: npm ci
+      - run: npm install
       - run: ${{ matrix.settings.build }}
       - run: npm run compile
       - run: npm test
@@ -84,7 +84,7 @@ jobs:
           path: artifacts
           merge-multiple: true
 
-      - run: npm ci
+      - run: npm install
       - run: npm run compile
       - run: npm run artifacts
       - run: npm publish --access public
