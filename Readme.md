@@ -1,17 +1,17 @@
 # Node-LibXML
 
-A fast, zero-dependency Node.js native N-API wrapper around [libxml2] for well-formedness checks, DTD/XSD validation, DOCTYPE inspection, and XPath evaluation.
+A fast, memory-safe Node.js native **NAPI-RS** addon written in **100% pure Rust** (powered by [xmloxide] and [uppsala]) for well-formedness checks, DTD/XSD validation, DOCTYPE inspection, and XPath evaluation.
 
 ## Version Compatibility
 
 | Package Version | Node.js Versions | Supported Platforms | Notes |
 | --- | --- | --- | --- |
-| **`6.x`** (latest) | **Node v26** (and N-API) | **Linux & macOS (64-bit: `x64`, `arm64`)** | **Not compatible with Windows.** |
-| **`5.x`** (`npm i node-libxml@5`) | Node 10 – 24 | Linux, macOS & Windows (64-bit, ARM >= Node 16) | Last major version with Windows support. |
+| **`6.1.x`** (latest) | **Node 18+ (N-API v4+)** | **Linux, macOS & Windows (`x64`, `arm64`)** | **100% pure Rust** via NAPI-RS, `xmloxide`, and `uppsala`. **Windows support restored!** |
+| **`5.x`** (`npm i node-libxml@5`) | Node 10 – 24 | Linux, macOS & Windows (64-bit, ARM >= Node 16) | Last C++ version with Windows support. |
 | **`3.2.5`** (`npm i node-libxml@3.2.5`) | Node 4, 6, 8 (legacy LTS) | Linux, macOS & Windows | Pre-N-API legacy release. |
 
-> [!WARNING]
-> **Version 6.0.0+** is built and tested for **Node.js v26** on **Linux and macOS** (`x64` / `arm64`) and is **not compatible with Windows**. If you need Windows support, install `node-libxml@5`.
+> [!NOTE]
+> **Version 6.1.0+** is rewritten in pure Rust using **NAPI-RS**, **[xmloxide]** (XML 1.0 parser, DTD validation, XPath 1.0), and **[uppsala]** (XSD schema validation). There are no C/C++ files or `libxml2` system dependencies, and **Windows (`x64` & `arm64`) is supported again**.
 
 ---
 
@@ -20,24 +20,25 @@ A fast, zero-dependency Node.js native N-API wrapper around [libxml2] for well-f
 - Well-formedness check with detailed error reporting
 - XML validation against **DTD** and **XSD (Schema)**
 - DOCTYPE metadata extraction (`name`, `externalId`, `systemId`)
-- XPath evaluation (`boolean`, `number`, `string`, node sets, etc.)
+- XPath 1.0 evaluation (`boolean`, `number`, `string`, node sets, etc.)
 - Load XML from a file path or a string
+- 100% pure Rust — zero C/C++ build dependencies (`node-gyp` is no longer required)
 
 ## Requirements
 
-- Fully bundled with `libxml2` — no external runtime dependencies required.
-- **64-bit only** (`x64` / `arm64`).
-- **v6.x**: Linux & macOS only (Windows is **not** supported).
+- Prebuilt native binaries distributed via npm platform packages (`optionalDependencies`) — no Rust toolchain needed for end users.
+- **64-bit** (`x64` / `arm64`) on **Linux**, **macOS**, and **Windows**.
 
 ## Why `node-libxml`?
 
 Unlike [libxmljs], `node-libxml` is designed for high-throughput validation workflows:
 
-- **DTD validation**: Validate XML documents against DTDs (unsupported in `libxmljs`).
+- **DTD & XSD validation**: Validate XML documents against DTDs and XSD schemas.
 - **Non-throwing well-formedness checks**: Well-formedness errors are captured in `libxml.wellformedErrors` instead of throwing uncaught exceptions.
 - **Parallel-friendly**: Works cleanly in parallel worker/forked processes.
 - **Flexible input**: Load XML from a file path or directly from a string.
 - **Faster batch validation**: Load a DTD or XSD schema into memory **once** and validate multiple XML documents against it without reloading the schema each time.
+- **Memory-safe**: Pure Rust implementation with zero `unsafe` FFI bindings.
 
 ---
 
@@ -46,8 +47,6 @@ Unlike [libxmljs], `node-libxml` is designed for high-throughput validation work
 ```bash
 npm install node-libxml
 ```
-
-> **Note (macOS):** If `SDKROOT` in your shell points to an outdated or missing macOS SDK when compiling from source, run `unset SDKROOT` before `npm install`.
 
 ---
 
@@ -154,19 +153,48 @@ Frees all loaded DTDs from memory and clears `dtdsLoadedErrors` and `validationD
 Frees all loaded XSD schemas from memory and clears `schemasLoadedErrors` and `validationSchemaErrors`.
 
 #### `clearAll(): void`
-Frees all `libxml2` memory (XML, DTDs, schemas) and runs `xmlCleanupParser()`.
+Frees all loaded XML, DTDs, and XSD schemas from memory.
 
 ---
 
-## Contributing
+## Building & Publishing (NAPI-RS)
+
+### Local Build
 
 ```bash
 npm install
+npm run build
 npm run compile
 npm test
 ```
 
-All tests should pass before opening a pull request.
+### Cross-Compilation
 
-[libxml2]: https://gitlab.gnome.org/GNOME/libxml2
+Add the desired Rust targets with `rustup target add <triple>` (and install `cargo-zigbuild` / `cargo-xwin` when cross-compiling across OSes):
+
+```bash
+npm run build-mac-x64
+npm run build-mac-arm64
+npm run build-linux-x64
+npm run build-linux-arm64
+npm run build-windows-x64
+npm run build-windows-arm64
+```
+
+### Publishing to npm
+
+This package uses NAPI-RS per-platform `optionalDependencies` (`npm/<target>/`) so end users download only the prebuilt binary for their OS/architecture:
+
+1. Build binaries for all targets (locally via `--cross-compile` or via the included GitHub Actions workflow `.github/workflows/release.yml`).
+2. Collect `.node` artifacts into `artifacts/` and copy them into `npm/*`:
+   ```bash
+   npm run artifacts
+   ```
+3. Publish the platform packages and main package:
+   ```bash
+   npm run prepublish
+   ```
+
+[xmloxide]: https://crates.io/crates/xmloxide
+[uppsala]: https://crates.io/crates/uppsala
 [libxmljs]: https://github.com/libxmljs/libxmljs
