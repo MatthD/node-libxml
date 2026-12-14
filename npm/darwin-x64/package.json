@@ -1,0 +1,21 @@
+{
+  "name": "node-libxml-darwin-x64",
+  "version": "6.1.0",
+  "cpu": [
+    "x64"
+  ],
+  "main": "node-libxml.darwin-x64.node",
+  "files": [
+    "node-libxml.darwin-x64.node"
+  ],
+  "description": "Check Wellformed, DTD validity & get Xpath from pure node addons",
+  "author": "MatthD",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jupitex/node-libxml.git"
+  },
+  "os": [
+    "darwin"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "node-libxml-linux-arm64-gnu",
+  "version": "6.1.0",
+  "cpu": [
+    "arm64"
+  ],
+  "main": "node-libxml.linux-arm64-gnu.node",
+  "files": [
+    "node-libxml.linux-arm64-gnu.node"
+  ],
+  "description": "Check Wellformed, DTD validity & get Xpath from pure node addons",
+  "author": "MatthD",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jupitex/node-libxml.git"
+  },
+  "os": [
+    "linux"
+  ],
+  "libc": [
+    "glibc"
+  ]
+}
