@@ -197,3 +197,10 @@ $RECYCLE.BIN/
 
 build*
 prebuilds
+
+# Rust / NAPI-RS
+target/
+*.node
+binding.js
+binding.d.ts
+!build.rs
