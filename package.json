@@ -34,7 +34,6 @@
     "Cargo.toml",
     "build.rs",
     "src/**/*",
-    "vendor/libxml/**/*",
     "Readme.md",
     "package.json"
   ],
